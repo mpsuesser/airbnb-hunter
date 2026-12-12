@@ -87,6 +87,7 @@ bun run dev:firefox
 bun test              # unit tests for parsing, filters, ranking and geometry
 bun run typecheck
 bun run zip           # packaged .zip in .output/
+bun run release       # submit to both stores (see Releasing)
 ```
 
 | Path | Contents |
@@ -99,5 +100,25 @@ bun run zip           # packaged .zip in .output/
 | `utils/` | Logic without a browser: Airbnb page parsing, filters, keywords, ranking, places and request pacing |
 | `branding/logo.svg` | The logo source; `public/icon/` holds the rendered sizes |
 | `docs/` | The demo video and its poster |
+| `scripts/release.ts` | Submits a version to both stores |
+| `PRIVACY.md` | The privacy policy both store listings link to |
+| `SOURCES.md` | How Mozilla's reviewers rebuild the add-on from the sources archive |
+
+## Releasing
+
+Hunter for Airbnb is on the Chrome Web Store as item `hijhmbkjldenciegbdajejmhbhddkejo` and on addons.mozilla.org as `hunter-for-airbnb@mpsuesser`. To release a new version:
+
+1. Raise `version` in `package.json`. Both stores reject a version that isn't higher than their current one.
+2. Run `bun run release`. It refuses while other tracked files have uncommitted changes. Then it runs the typecheck and tests, builds the Chrome and Firefox packages and the Firefox sources archive, and submits all three for review. Each store publishes the version to everyone once review approves it.
+3. Commit `package.json`.
+
+`bun run release --dry-run` builds the packages and checks both stores' credentials without uploading anything. `bun run release --status` shows the Chrome Web Store's published version and any version still in review. Firefox shows its versions at https://addons.mozilla.org/developers/addon/hunter-for-airbnb/versions.
+
+The script reads its credentials from `.env.submit`, which git ignores:
+
+- **Chrome Web Store:** `CHROME_PUBLISHER_ID`, the ID in the developer dashboard's URL, and `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` and `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY`, from the JSON key of a Google Cloud service account listed on the dashboard's Account page.
+- **addons.mozilla.org:** `FIREFOX_JWT_ISSUER` and `FIREFOX_JWT_SECRET`, from the Developer Hub's Manage API Keys page.
+
+The stores' APIs upload packages only. Change the listing text, screenshots and privacy answers in each store's dashboard. If a new version adds a permission, update the Chrome privacy answers and `PRIVACY.md` before releasing it.
 
 Hunter for Airbnb is built with [WXT](https://wxt.dev) and [Bun](https://bun.sh).
