@@ -4,7 +4,7 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   manifest: {
     name: 'Airbnb Hunter',
-    description: 'Personal Airbnb hunting sidekick.',
+    description: 'Personal Airbnb hunting sidekick',
     permissions: ['storage'],
     host_permissions: ['*://*.airbnb.com/*'],
     action: {

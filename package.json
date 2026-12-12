@@ -2,7 +2,7 @@
   "name": "airbnb-hunter",
   "version": "0.1.0",
   "private": true,
-  "description": "Personal Airbnb hunting sidekick.",
+  "description": "Personal Airbnb hunting sidekick",
   "type": "module",
   "scripts": {
     "dev": "wxt",
