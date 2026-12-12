@@ -1,16 +1,11 @@
-<p align="center">
-  <img src="branding/logo.svg" width="96" height="96" alt="">
-</p>
+<img src="branding/logo.svg" width="96" height="96" alt="">
 
-<h1 align="center">Hunter for Airbnb</h1>
+# Hunter for Airbnb
 
-<p align="center"><b>What are you actually looking for?</b><br>
-Hunter for Airbnb is a browser extension. It hides the Airbnb listings that don’t fit what you want and puts the best matches at the top.</p>
+**What are you actually looking for?**\
+Hunter for Airbnb is a browser extension. It hides the Airbnb listings that don’t fit what you want and puts the best matches at the top.
 
-<p align="center">
-  <a href="docs/demo.mp4"><img src="docs/demo-poster.jpg" width="720" alt="An Airbnb search with a dimmed “Guest suite in Brooklyn” listing and a label that reads “Guest suite” is on your avoid list. Select to watch the demo video."></a><br>
-  <sub><a href="docs/demo.mp4">Watch the demo (2 min 3 s)</a></sub>
-</p>
+https://github.com/user-attachments/assets/d08826b2-a664-4a1f-9190-d03d25053b4d
 
 ---
 
@@ -99,7 +94,7 @@ bun run release       # submit to both stores (see Releasing)
 | `entrypoints/content/panel.ts` | The Hunter for Airbnb picks panel |
 | `utils/` | Logic without a browser: Airbnb page parsing, filters, keywords, ranking, places and request pacing |
 | `branding/logo.svg` | The logo source; `public/icon/` holds the rendered sizes |
-| `docs/` | The demo video and its poster |
+| `docs/` | The demo video |
 | `scripts/release.ts` | Submits a version to both stores |
 | `PRIVACY.md` | The privacy policy both store listings link to |
 | `SOURCES.md` | How Mozilla's reviewers rebuild the add-on from the sources archive |
