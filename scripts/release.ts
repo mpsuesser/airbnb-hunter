@@ -16,7 +16,7 @@ import { $ } from 'bun';
 import { FIREFOX_ADD_ON_ID } from '../wxt.config';
 
 /** The Chrome Web Store item's ID, from its dashboard URL. */
-const CHROME_EXTENSION_ID = '';
+const CHROME_EXTENSION_ID = 'hijhmbkjldenciegbdajejmhbhddkejo';
 
 const FIREFOX_APPROVAL_NOTES =
   'SOURCES.md in the sources archive lists the tools and commands that rebuild this version from it. Every value the add-on inserts with innerHTML passes through esc() first.';
