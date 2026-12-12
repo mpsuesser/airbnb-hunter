@@ -1,11 +1,14 @@
-<img src="branding/logo.svg" width="96" height="96" alt="">
+<p align="center">
+  <img src="branding/logo.svg" width="96" height="96" alt="">
+</p>
 
-# Hunter for Airbnb
+<h1 align="center">Hunter for Airbnb</h1>
 
-**What are you actually looking for?**\
+**What are you actually looking for?**
+
 Hunter for Airbnb is a browser extension. It hides the Airbnb listings that don’t fit what you want and puts the best matches at the top.
 
-https://github.com/user-attachments/assets/d08826b2-a664-4a1f-9190-d03d25053b4d
+https://github.com/user-attachments/assets/bb55d656-bcb1-442b-8817-2aa682829f0d
 
 ---
 
