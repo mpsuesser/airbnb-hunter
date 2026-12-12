@@ -22,7 +22,7 @@ Set a range of bedrooms, bathrooms and beds. Hunter for Airbnb removes listings 
 
 ### Hunter for Airbnb finds the listings you want on every page
 
-List the words you want, such as `loft` or `vaulted ceiling`. Hunter for Airbnb reads the name and full description of every listing on every results page. Listings that mention your words appear in an **Hunter for Airbnb picks** panel above the results, and the ones that mention the most words come first. Each pick shows the page it came from.
+List the words you want, such as `loft` or `vaulted ceiling`. Hunter for Airbnb reads the name and full description of every listing on every results page. Listings that mention your words appear in a **Hunter for Airbnb picks** panel above the results, and the ones that mention the most words come first. Each pick shows the page it came from.
 
 Words to avoid, such as `guesthouse`, hide any listing that mentions them.
 
