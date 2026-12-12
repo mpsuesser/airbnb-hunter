@@ -1,10 +1,13 @@
 import { parseListingDescription, parseSearchPage } from '@/utils/airbnb';
 import type { HuntEntry } from '@/utils/ranking';
 import { storage } from '#imports';
+import { Pacer, RateLimited, retryAfter } from '@/utils/pacer';
 
 const PAGE_CONCURRENCY = 2;
-const DESCRIPTION_CONCURRENCY = 3;
+const DESCRIPTION_CONCURRENCY = 2;
 const DESCRIPTION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+/** Retries per request after Airbnb says "too many requests". */
+const MAX_RATE_LIMIT_RETRIES = 4;
 
 /** Params that change while paging through one search without changing the search itself. */
 const VOLATILE_PARAMS = [
@@ -39,8 +42,17 @@ const descriptionKey = (id: string) => `local:desc:${id}` as const;
 
 async function fetchHtml(url: string, signal: AbortSignal): Promise<string> {
   const res = await fetch(url, { credentials: 'include', signal });
+  if (res.status === 429 || res.status === 503) throw new RateLimited(url, retryAfter(res.headers.get('retry-after')));
   if (!res.ok) throw new Error(`${res.status} for ${url}`);
   return res.text();
+}
+
+const pacer = new Pacer();
+
+/** Rate limits are expected and handled, so they stay out of chrome://extensions → Errors. */
+function log(what: string, err: unknown) {
+  if (err instanceof RateLimited) console.debug(`[airbnb-hunter] ${what}: still rate limited, gave up`);
+  else console.warn(`[airbnb-hunter] ${what} failed`, err);
 }
 
 /** Runs `worker` over items with at most `limit` in flight. */
@@ -88,6 +100,11 @@ export class Hunt {
     return this.pagesTotal > 0 && this.pagesLoaded + this.pagesFailed >= this.pagesTotal;
   }
 
+  /** True while Airbnb has asked us to slow down. */
+  get paused(): boolean {
+    return pacer.pausedUntil > Date.now();
+  }
+
   get descriptionsDone(): number {
     let n = 0;
     for (const id of this.requested) if (this.descriptions.has(id)) n++;
@@ -96,6 +113,22 @@ export class Hunt {
 
   stop() {
     this.abort.abort();
+  }
+
+  /** Fetch through the shared pacer, retrying when Airbnb rate-limits us. */
+  private async get(url: string, signal: AbortSignal): Promise<string> {
+    for (let attempt = 0; ; attempt++) {
+      await pacer.slot(signal);
+      try {
+        const html = await fetchHtml(url, signal);
+        pacer.ok();
+        return html;
+      } catch (err) {
+        if (!(err instanceof RateLimited) || attempt >= MAX_RATE_LIMIT_RETRIES) throw err;
+        pacer.limited(err.retryAfterMs);
+        this.changed();
+      }
+    }
   }
 
   private changed() {
@@ -108,7 +141,7 @@ export class Hunt {
     try {
       const first = new URL(this.url);
       for (const p of VOLATILE_PARAMS) first.searchParams.delete(p);
-      const page1 = parseSearchPage(await fetchHtml(first.href, signal));
+      const page1 = parseSearchPage(await this.get(first.href, signal));
       if (!page1) throw new Error("couldn't read search results");
 
       this.pagesTotal = Math.max(1, page1.pageCursors.length);
@@ -129,14 +162,14 @@ export class Hunt {
           const url = new URL(first);
           url.searchParams.set('cursor', cursor);
           try {
-            const parsed = parseSearchPage(await fetchHtml(url.href, signal));
+            const parsed = parseSearchPage(await this.get(url.href, signal));
             if (!parsed) throw new Error('unreadable page');
             pages.set(page, parsed.listings);
             this.pagesLoaded++;
           } catch (err) {
             if (signal.aborted) return;
             this.pagesFailed++;
-            console.warn('[airbnb-hunter] page', page, err);
+            log(`page ${page}`, err);
           }
           this.collect(pages);
         },
@@ -145,7 +178,7 @@ export class Hunt {
     } catch (err) {
       if (signal.aborted) return;
       this.error = err instanceof Error ? err.message : String(err);
-      console.warn('[airbnb-hunter] hunt failed', err);
+      log('hunt', err);
       this.changed();
     }
   }
@@ -169,7 +202,8 @@ export class Hunt {
     for (const id of fresh) this.requested.add(id);
     this.descriptionsWanted = this.requested.size;
 
-    const cached = await storage.getItems(fresh.map(descriptionKey));
+    // Storage throws once the extension has been reloaded under us; carry on without the cache.
+    const cached = await storage.getItems(fresh.map(descriptionKey)).catch(() => []);
     const now = Date.now();
     for (const { key, value } of cached) {
       const hit = value as CachedDescription | null;
@@ -192,15 +226,17 @@ export class Hunt {
           DESCRIPTION_CONCURRENCY,
           async (id) => {
             try {
-              const text = parseListingDescription(await fetchHtml(`/rooms/${id}`, signal));
+              const text = parseListingDescription(await this.get(`/rooms/${id}`, signal));
               this.descriptions.set(id, text);
               if (text !== null) {
-                await storage.setItem<CachedDescription>(descriptionKey(id), { text, at: Date.now() });
+                await storage
+                  .setItem<CachedDescription>(descriptionKey(id), { text, at: Date.now() })
+                  .catch(() => undefined);
               }
             } catch (err) {
               if (signal.aborted) return;
               this.descriptions.set(id, null);
-              console.warn('[airbnb-hunter] description', id, err);
+              log(`description ${id}`, err);
             }
             this.changed();
           },

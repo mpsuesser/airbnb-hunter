@@ -69,6 +69,8 @@ export default defineContentScript({
     }
 
     function apply() {
+      // Reloading or updating the extension orphans this script; WXT doesn't always notice, so check here.
+      if (!extensionAlive()) return teardown();
       const url = new URL(location.href);
       const onSearch = isSearchPage(url);
       const hasKeywords = keywords.include.length + keywords.exclude.length > 0;
@@ -156,7 +158,9 @@ export default defineContentScript({
 
       const descDone = hunt.descriptionsDone;
       let progress = '';
-      if (!hunt.error && !hunt.pagesDone) progress = `Scanning page ${hunt.pagesLoaded} of ${hunt.pagesTotal || '…'}…`;
+      if (hunt.paused) progress = 'Airbnb is getting too many requests. Airbnb Hunter will continue shortly…';
+      else if (!hunt.error && !hunt.pagesDone)
+        progress = hunt.pagesTotal ? `Scanning page ${hunt.pagesLoaded} of ${hunt.pagesTotal}…` : 'Scanning results…';
       else if (descDone < hunt.descriptionsWanted) progress = `Reading descriptions ${descDone} of ${hunt.descriptionsWanted}…`;
 
       const failed = hunt.pagesFailed ? ` (${hunt.pagesFailed} didn’t load)` : '';
@@ -172,7 +176,8 @@ export default defineContentScript({
     let timer: number | undefined;
     function schedule() {
       if (timer !== undefined) return;
-      timer = ctx.setTimeout(() => {
+      // Plain setTimeout: an invalidated ctx silently drops its timers, which would freeze us before teardown.
+      timer = window.setTimeout(() => {
         timer = undefined;
         apply();
       }, RESCAN_DELAY_MS);
@@ -202,21 +207,37 @@ export default defineContentScript({
       apply();
     });
 
-    ctx.onInvalidated(() => {
+    let tornDown = false;
+    function teardown() {
+      if (tornDown) return;
+      tornDown = true;
       observer.disconnect();
-      unwatchFilters();
-      unwatchKeywords();
-      unwatchGeo();
-      unwatchPlaces();
+      if (timer !== undefined) clearTimeout(timer);
+      for (const unwatch of [unwatchFilters, unwatchKeywords, unwatchGeo, unwatchPlaces]) {
+        try {
+          unwatch();
+        } catch {
+          // The extension is already gone; nothing left to unwatch.
+        }
+      }
       hunt?.stop();
       setMarks(new Map());
       pill.remove();
       panel.remove();
-    });
+    }
+    ctx.onInvalidated(teardown);
 
     apply();
   },
 });
+
+function extensionAlive(): boolean {
+  try {
+    return Boolean(browser.runtime?.id);
+  } catch {
+    return false;
+  }
+}
 
 function findCards(): { selector: string; cards: HTMLElement[] } {
   for (const selector of CARD_SELECTORS) {
@@ -359,8 +380,8 @@ function createPill(onToggle: () => void) {
       if (text !== lastText) {
         label.innerHTML = '';
         const brand = document.createElement('b');
-        brand.textContent = 'Hunter';
-        label.append(brand, ` ${text}`); // "Hunter is hiding 15 of 18 listings · 5 matches on top"
+        brand.textContent = 'Airbnb Hunter';
+        label.append(brand, ` ${text}`); // "Airbnb Hunter is hiding 15 of 18 listings · 5 matches on top"
         lastText = text;
       }
       button.hidden = state.hidden === 0;
