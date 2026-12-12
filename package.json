@@ -1,9 +1,10 @@
 {
-  "name": "airbnb-hunter",
+  "name": "hunter-for-airbnb",
   "version": "0.1.0",
   "private": true,
-  "description": "Personal Airbnb hunting sidekick",
+  "description": "Hides the Airbnb listings that don’t fit what you want and puts the best matches at the top.",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
@@ -13,7 +14,8 @@
     "zip:firefox": "wxt zip -b firefox",
     "typecheck": "tsc --noEmit",
     "postinstall": "wxt prepare",
-    "test": "bun test"
+    "test": "bun test",
+    "release": "bun scripts/release.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
