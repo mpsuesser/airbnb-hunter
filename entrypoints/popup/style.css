@@ -1,8 +1,11 @@
 :root {
   --bg: #fdf3e3;
+  --surface: #fffaf2;
   --fg: #0b2447;
   --muted: #5b6b82;
+  --line: #e9dcc6;
   --accent: #ff6b4a;
+  --danger: #c2321b;
 
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.4;
@@ -15,14 +18,17 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0f1a2e;
+    --surface: #16233b;
     --fg: #f5ead8;
     --muted: #9aa8bd;
+    --line: #26375a;
+    --danger: #ff8a73;
   }
 }
 
 body {
   margin: 0;
-  min-width: 300px;
+  width: 320px;
 }
 
 #app {
@@ -33,11 +39,12 @@ header {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 14px;
 }
 
 .logo {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
 }
 
 h1 {
@@ -50,4 +57,104 @@ h1 {
   margin: 2px 0 0;
   font-size: 13px;
   color: var(--muted);
+}
+
+form {
+  display: grid;
+  gap: 8px;
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.toggle input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.bounds {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bounds input {
+  width: 52px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.bounds input:disabled {
+  opacity: 0.45;
+}
+
+.dash {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.unknown {
+  align-items: flex-start;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.unknown input {
+  margin-top: 2px;
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#reset {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }

@@ -1,0 +1,8 @@
+[data-airbnb-hunter-hidden] {
+  display: none !important;
+}
+
+[data-airbnb-hunter-dim] {
+  opacity: 0.3 !important;
+  filter: grayscale(1) !important;
+}
