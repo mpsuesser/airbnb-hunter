@@ -1,26 +1,58 @@
-# Airbnb Hunter
+<p align="center">
+  <img src="branding/logo.svg" width="96" height="96" alt="">
+</p>
 
-Personal Airbnb hunting sidekick: a browser extension built with [WXT](https://wxt.dev) and Bun.
+<h1 align="center">Airbnb Hunter</h1>
 
-## Setup
+<p align="center"><b>What are you actually looking for?</b><br>
+Airbnb Hunter is a browser extension. It hides the Airbnb listings that don’t fit what you want and puts the best matches at the top.</p>
+
+<p align="center">
+  <a href="docs/demo.mp4"><img src="docs/demo-poster.jpg" width="720" alt="An Airbnb search with a dimmed “Guest suite in Brooklyn” listing and a label that reads “Guest suite” is on your avoid list. Select to watch the demo video."></a><br>
+  <sub><a href="docs/demo.mp4">Watch the demo (2 min 3 s)</a></sub>
+</p>
+
+---
+
+## What it does
+
+### Airbnb Hunter hides homes that don’t fit
+
+Set a range of bedrooms, bathrooms and beds. Airbnb Hunter removes listings outside that range from the results and from the map. You can also hide listings that show no room counts, such as hotels.
+
+### Airbnb Hunter finds the listings you want on every page
+
+List the words you want, such as `loft` or `vaulted ceiling`. Airbnb Hunter reads the name and full description of every listing on every results page. Listings that mention your words appear in an **Airbnb Hunter picks** panel above the results, and the ones that mention the most words come first. Each pick shows the page it came from.
+
+Words to avoid, such as `guesthouse`, hide any listing that mentions them.
+
+### Airbnb Hunter hides listings outside the places you choose
+
+Set limits such as “Nothing south of Richmond, VA” and “Nothing east of Quincy, MA”. You can also rule out whole places. “Nothing in Las Vegas, NV” uses the city’s boundary from OpenStreetMap. Airbnb Hunter hides a listing when it sits inside the place or when Airbnb names the place in the listing’s location.
+
+### You can still see what Airbnb Hunter hid
+
+A pill at the bottom of the page shows how many listings Airbnb Hunter is hiding. Click **Show them** to see the hidden listings dimmed in place.
+
+### Airbnb Hunter keeps its requests to Airbnb slow
+
+Airbnb Hunter loads at most two pages at a time and waits between requests. When Airbnb answers that it is getting too many requests, it waits longer before it tries again.
+
+## Install
+
+You need [Bun](https://bun.sh).
 
 ```sh
 bun install
-```
-
-## Build and install
-
-### Chrome / Chromium (Arc, Brave, Edge, …)
-
-```sh
 bun run build
 ```
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and pick `.output/chrome-mv3`.
+### Chrome, Arc, Brave and Edge
 
-After a rebuild, hit the reload icon on the extension card.
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and select `.output/chrome-mv3`.
+
+After a rebuild, click the reload icon on the extension’s card, then reload your open Airbnb tabs.
 
 ### Firefox
 
@@ -28,29 +60,44 @@ After a rebuild, hit the reload icon on the extension card.
 bun run build:firefox
 ```
 
-Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** → pick `.output/firefox-mv2/manifest.json`.
+Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and select `.output/firefox-mv2/manifest.json`.
 
-## Dev mode
+## Use it
+
+1. Click the Airbnb Hunter icon in the toolbar and set your rooms, words and places. It saves your changes automatically.
+2. Search on [airbnb.com](https://www.airbnb.com) as usual. Airbnb Hunter filters each page as it loads and reads the rest of the search in the background.
+3. Click **Expand** on Airbnb Hunter picks to see the matches from every page. Click **Rescan** to read the search again from the first page.
+
+To start over, click **Reset all to defaults** at the bottom of the popup.
+
+## Privacy
+
+Airbnb Hunter has no server and collects no data. It makes requests to two sites:
+
+- **airbnb.com**, to load the other pages of the search you have open, the same way your browser loads them.
+- **nominatim.openstreetmap.org**, when you add a place or a limit, to look up its boundary or coordinate.
+
+Airbnb Hunter keeps your settings in your browser’s extension storage, which syncs with your browser profile. Place boundaries are too large to sync, so they stay on this device.
+
+## Development
 
 ```sh
-bun run dev          # Chrome, with hot reload in a fresh browser profile
+bun run dev           # Chrome with hot reload, in a fresh profile
 bun run dev:firefox
-```
-
-## Layout
-
-| Path | What it is |
-| --- | --- |
-| `wxt.config.ts` | Manifest settings (name, permissions, host permissions) |
-| `entrypoints/background.ts` | Service worker |
-| `entrypoints/content.ts` | Runs on `*.airbnb.com` pages |
-| `entrypoints/popup/` | Toolbar popup |
-| `public/icon/` | Extension icons (16–128px) |
-| `branding/` | Full-size logo sources |
-
-## Other scripts
-
-```sh
+bun test              # unit tests for parsing, filters, ranking and geometry
 bun run typecheck
-bun run zip          # packaged .zip in .output/
+bun run zip           # packaged .zip in .output/
 ```
+
+| Path | Contents |
+| --- | --- |
+| `wxt.config.ts` | Manifest: name, permissions and host permissions |
+| `entrypoints/popup/` | The toolbar popup with every setting |
+| `entrypoints/content/index.ts` | The script on Airbnb pages that hides, dims and reorders listings and shows the pill |
+| `entrypoints/content/hunt.ts` | Loads every results page and the listing descriptions |
+| `entrypoints/content/panel.ts` | The Airbnb Hunter picks panel |
+| `utils/` | Logic without a browser: Airbnb page parsing, filters, keywords, ranking, places and request pacing |
+| `branding/logo.svg` | The logo source; `public/icon/` holds the rendered sizes |
+| `docs/` | The demo video and its poster |
+
+Airbnb Hunter is built with [WXT](https://wxt.dev) and [Bun](https://bun.sh).
