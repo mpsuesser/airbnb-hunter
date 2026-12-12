@@ -14,11 +14,12 @@ export type Filters = Record<FilterField, RangeFilter> & {
 
 export type RoomCounts = Partial<Record<FilterField, number>>;
 
+/** Every range off, so nothing is hidden until you choose a range. */
 export const DEFAULT_FILTERS: Filters = {
-  bedrooms: { enabled: true, min: 1, max: 2 },
-  bathrooms: { enabled: true, min: 1, max: 2 },
-  beds: { enabled: true, min: 1, max: 3 },
-  hideUnknown: true,
+  bedrooms: { enabled: false, min: 1, max: 2 },
+  bathrooms: { enabled: false, min: 1, max: 2 },
+  beds: { enabled: false, min: 1, max: 3 },
+  hideUnknown: false,
 };
 
 const STUDIO = /^studio$/i;

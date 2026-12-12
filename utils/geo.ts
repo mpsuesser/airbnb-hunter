@@ -16,11 +16,12 @@ export interface Coordinate {
   lng: number;
 }
 
+/** Every limit off. The places show what to type; Richmond and Quincy are the README's examples. */
 export const DEFAULT_GEO: GeoFilters = {
-  south: { enabled: true, place: 'Richmond, VA', value: 37.5407 },
-  north: { enabled: true, place: 'Rome, NY', value: 43.2128 },
-  west: { enabled: true, place: 'Pittsburgh, PA', value: -79.9959 },
-  east: { enabled: true, place: 'Quincy, MA', value: -71.0023 },
+  south: { enabled: false, place: 'Richmond, VA', value: 37.5407 },
+  north: { enabled: false, place: 'Rome, NY', value: 43.2128 },
+  west: { enabled: false, place: 'Pittsburgh, PA', value: -79.9959 },
+  east: { enabled: false, place: 'Quincy, MA', value: -71.0023 },
 };
 
 export const axisOf = (direction: Direction): 'lat' | 'lng' =>

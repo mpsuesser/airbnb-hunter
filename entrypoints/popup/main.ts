@@ -41,7 +41,7 @@ app.innerHTML = `
   <header class="masthead">
     <img src="${logo}" class="logo" alt="" width="40" height="40" />
     <div>
-      <h1>Airbnb Hunter</h1>
+      <h1>Hunter for Airbnb</h1>
       <p class="tagline">What are you actually looking for?</p>
     </div>
   </header>
@@ -82,7 +82,7 @@ app.innerHTML = `
         <span>Hide listings mentioning</span>
         <textarea name="exclude" rows="2" spellcheck="false" placeholder="guesthouse"></textarea>
       </label>
-      <p class="hint">Separate with commas. Airbnb Hunter reads names and full descriptions on every results page.</p>
+      <p class="hint">Separate with commas. Hunter for Airbnb reads names and full descriptions on every results page.</p>
     </section>
 
     <section aria-labelledby="location-title">

@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_GEO, formatDegrees, parseDegrees, withinLimits } from './geo';
+import { SAMPLE_GEO } from './samples';
+import { formatDegrees, parseDegrees, withinLimits } from './geo';
 
 describe('withinLimits (Richmond / Rome / Pittsburgh / Quincy box)', () => {
-  const inside = (lat: number, lng: number) => withinLimits({ lat, lng }, DEFAULT_GEO);
+  const inside = (lat: number, lng: number) => withinLimits({ lat, lng }, SAMPLE_GEO);
 
   test('keeps places inside the box', () => {
     expect(inside(40.68, -73.94)).toBe(true); // Brooklyn
@@ -18,7 +19,7 @@ describe('withinLimits (Richmond / Rome / Pittsburgh / Quincy box)', () => {
   });
 
   test('ignores disabled limits', () => {
-    const noSouth = { ...DEFAULT_GEO, south: { ...DEFAULT_GEO.south, enabled: false } };
+    const noSouth = { ...SAMPLE_GEO, south: { ...SAMPLE_GEO.south, enabled: false } };
     expect(withinLimits({ lat: 36.85, lng: -75.98 }, noSouth)).toBe(true);
   });
 });

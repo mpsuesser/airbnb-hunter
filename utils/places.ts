@@ -34,7 +34,7 @@ export const CANADA: ExcludedPlace = {
   shape: null,
 };
 
-export const DEFAULT_EXCLUDED_PLACES: ExcludedPlace[] = [CANADA];
+export const DEFAULT_EXCLUDED_PLACES: ExcludedPlace[] = [];
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

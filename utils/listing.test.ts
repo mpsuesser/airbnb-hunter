@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_FILTERS, matchesFilters, parseRoomCounts } from './listing';
+import { SAMPLE_FILTERS } from './samples';
+import { matchesFilters, parseRoomCounts } from './listing';
 
 describe('parseRoomCounts', () => {
   test('reads a typical card summary', () => {
@@ -41,7 +42,7 @@ describe('parseRoomCounts', () => {
 });
 
 describe('matchesFilters', () => {
-  const f = DEFAULT_FILTERS;
+  const f = SAMPLE_FILTERS;
 
   test('accepts counts inside every range (inclusive)', () => {
     expect(matchesFilters({ bedrooms: 2, bathrooms: 1.5, beds: 3 }, f)).toBe(true);

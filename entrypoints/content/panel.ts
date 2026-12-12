@@ -124,7 +124,7 @@ function card(pick: Pick): string {
     </a>`;
 }
 
-/** "Airbnb Hunter picks": matches from every results page, in a shadow root inserted above the results. */
+/** "Hunter for Airbnb picks": matches from every results page, in a shadow root inserted above the results. */
 export function createPanel(onRescan: () => void) {
   const host = document.createElement('airbnb-hunter-picks');
   const shadow = host.attachShadow({ mode: 'open' });
@@ -172,7 +172,7 @@ export function createPanel(onRescan: () => void) {
       `
       <header>
         <div class="title">
-          <h2 id="hunter-picks-title">Airbnb Hunter picks${state.picks.length ? ` · ${state.picks.length}` : ''}</h2>
+          <h2 id="hunter-picks-title">Hunter for Airbnb picks${state.picks.length ? ` · ${state.picks.length}` : ''}</h2>
           <span class="meta">${esc(state.scope)}</span>
           ${state.progress ? `<span class="progress">${esc(state.progress)}</span>` : ''}
         </div>

@@ -1,9 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { SearchListing } from './airbnb';
-import { DEFAULT_GEO } from './geo';
-import { DEFAULT_KEYWORDS } from './keywords';
-import { DEFAULT_EXCLUDED_PLACES } from './places';
-import { DEFAULT_FILTERS } from './listing';
+import { SAMPLE_EXCLUDED_PLACES, SAMPLE_FILTERS, SAMPLE_GEO, SAMPLE_KEYWORDS } from './samples';
 import { rankPicks, type HuntEntry } from './ranking';
 
 const listing = (id: string, over: Partial<SearchListing> = {}): SearchListing => ({
@@ -31,7 +28,7 @@ const entries: HuntEntry[] = [
   { listing: listing('g', { name: 'Vaulted duplex loft', coordinate: { lat: 36.85, lng: -75.98 } }), page: 4, position: 61 },
 ];
 
-const settings = { filters: DEFAULT_FILTERS, keywords: DEFAULT_KEYWORDS, geo: DEFAULT_GEO, places: DEFAULT_EXCLUDED_PLACES };
+const settings = { filters: SAMPLE_FILTERS, keywords: SAMPLE_KEYWORDS, geo: SAMPLE_GEO, places: SAMPLE_EXCLUDED_PLACES };
 
 test('ranks by keyword count, drops excluded, oversized, out-of-area and non-matching listings', () => {
   const descriptions = new Map<string, string | null>([

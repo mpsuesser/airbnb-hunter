@@ -5,10 +5,7 @@ export interface Keywords {
   exclude: string[];
 }
 
-export const DEFAULT_KEYWORDS: Keywords = {
-  include: ['loft', 'vaulted', 'concrete', 'ceiling', 'duplex'],
-  exclude: ['hardwood', 'guest suite', 'guesthouse'],
-};
+export const DEFAULT_KEYWORDS: Keywords = { include: [], exclude: [] };
 
 /** Split user input on commas and newlines; trims, lowercases and dedupes. */
 export function parseKeywordList(text: string): string[] {

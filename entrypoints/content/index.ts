@@ -158,7 +158,7 @@ export default defineContentScript({
 
       const descDone = hunt.descriptionsDone;
       let progress = '';
-      if (hunt.paused) progress = 'Airbnb is getting too many requests. Airbnb Hunter will continue shortly…';
+      if (hunt.paused) progress = 'Airbnb is getting too many requests. Hunter for Airbnb will continue shortly…';
       else if (!hunt.error && !hunt.pagesDone)
         progress = hunt.pagesTotal ? `Scanning page ${hunt.pagesLoaded} of ${hunt.pagesTotal}…` : 'Scanning results…';
       else if (descDone < hunt.descriptionsWanted) progress = `Reading descriptions ${descDone} of ${hunt.descriptionsWanted}…`;
@@ -380,8 +380,8 @@ function createPill(onToggle: () => void) {
       if (text !== lastText) {
         label.innerHTML = '';
         const brand = document.createElement('b');
-        brand.textContent = 'Airbnb Hunter';
-        label.append(brand, ` ${text}`); // "Airbnb Hunter is hiding 15 of 18 listings · 5 matches on top"
+        brand.textContent = 'Hunter for Airbnb';
+        label.append(brand, ` ${text}`); // "Hunter for Airbnb is hiding 15 of 18 listings · 5 matches on top"
         lastText = text;
       }
       button.hidden = state.hidden === 0;
