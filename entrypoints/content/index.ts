@@ -1,23 +1,43 @@
 import './style.css';
-import { hasActiveFilters, matchesFilters, parseRoomCounts } from '@/utils/listing';
-import { filtersItem } from '@/utils/settings';
+import { hasGeoLimits } from '@/utils/geo';
+import { parseRoomCounts, matchesFilters, hasActiveFilters } from '@/utils/listing';
+import { listingText, makeJudge, rankPicks, type HuntEntry } from '@/utils/ranking';
+import { excludedPlacesItem, filtersItem, geoItem, keywordsItem } from '@/utils/settings';
+import { Hunt, isSearchPage, searchKey } from './hunt';
+import { createPanel } from './panel';
 
 const CARD_SELECTORS = ['[itemprop="itemListElement"]', '[data-testid="card-container"]'] as const;
 const SUBTITLE = '[data-testid="listing-card-subtitle"]';
 const HIDDEN_ATTR = 'data-airbnb-hunter-hidden';
 const DIM_ATTR = 'data-airbnb-hunter-dim';
+const MATCH_ATTR = 'data-airbnb-hunter-match';
+/** Google Maps pins; `position` is the listing's "lat,lng", exactly as in the search data. */
+const MAP_MARKER = 'gmp-advanced-marker[position]';
 const RESCAN_DELAY_MS = 150;
 
 export default defineContentScript({
   matches: ['*://*.airbnb.com/*'],
   async main(ctx) {
-    let filters = await filtersItem.getValue();
+    let [filters, keywords, geo, places] = await Promise.all([
+      filtersItem.getValue(),
+      keywordsItem.getValue(),
+      geoItem.getValue(),
+      excludedPlacesItem.getValue(),
+    ]);
+    let settingsVersion = 0;
     let revealHidden = false;
+    let hunt: Hunt | null = null;
+    let renderedPanel = '';
     /** Elements we've marked, and with which attribute. */
     let marked = new Map<Element, string>();
 
     const pill = createPill(() => {
       revealHidden = !revealHidden;
+      apply();
+    });
+    const panel = createPanel(() => {
+      hunt?.stop();
+      hunt = null;
       apply();
     });
 
@@ -31,20 +51,121 @@ export default defineContentScript({
       marked = next;
     }
 
-    function apply() {
-      const { selector, cards } = findCards();
-      if (cards.length === 0 || !hasActiveFilters(filters)) {
-        setMarks(new Map());
-        pill.update(null);
+    /**
+     * The hunt collects every results page: needed for keywords (descriptions),
+     * location (coordinates) and map pins (coordinates → listing).
+     */
+    function syncHunt(url: URL, onSearch: boolean, needed: boolean) {
+      if (!needed) {
+        hunt?.stop();
+        hunt = null;
         return;
       }
+      if (onSearch && hunt?.key !== searchKey(url)) {
+        hunt?.stop();
+        hunt = new Hunt(url, schedule);
+        void hunt.start();
+      }
+    }
 
-      const rejected = new Set(cards.filter((card) => !matchesFilters(readCounts(card), filters)));
-      const attr = revealHidden ? DIM_ATTR : HIDDEN_ATTR;
+    function apply() {
+      const url = new URL(location.href);
+      const onSearch = isSearchPage(url);
+      const hasKeywords = keywords.include.length + keywords.exclude.length > 0;
+      const geoOn = hasGeoLimits(geo) || places.length > 0;
+      const roomFiltersOn = hasActiveFilters(filters);
+      const anyFilter = roomFiltersOn || hasKeywords || geoOn;
+      const { selector, cards } = findCards();
+      if (cards.length > 0) syncHunt(url, onSearch, anyFilter);
+
+      const judge = makeJudge({ filters, keywords, geo, places });
+      const description = (id: string | null) => (id && hunt?.descriptions.get(id)) || '';
+
+      // Current page: hide rejects, move matches to the front of the grid.
+      const rejected = new Set<HTMLElement>();
+      const rejectedIds = new Set<string>();
+      const matched: HTMLElement[] = [];
+      for (const card of cards) {
+        const id = cardId(card);
+        const runs = textRuns(card);
+        const roomsOk = !roomFiltersOn || matchesFilters(readCounts(card), filters);
+        const entry = id ? hunt?.entries.get(id) : undefined;
+        // Location: the card's own label ("…, Mexico") counts right away; coordinates arrive with the hunt.
+        const geoOk = !geoOn || (!judge.labelsExcluded(runs) && (!entry || judge.geo(entry.listing)));
+        const text = judge.text(`${runs.join('\n')}\n${description(id)}`);
+        if (!roomsOk || !geoOk || text.excluded.length > 0) {
+          rejected.add(card);
+          if (id) rejectedIds.add(id);
+        } else if (text.matched.length > 0) matched.push(card);
+      }
+
+      /** Same verdict as a card, for listings known only from the hunt (map pins). */
+      const rejects = ({ listing }: HuntEntry) =>
+        rejectedIds.has(listing.id) ||
+        (roomFiltersOn && !judge.rooms(listing.roomLines)) ||
+        (geoOn && !judge.geo(listing)) ||
+        judge.text(listingText(listing, hunt?.descriptions.get(listing.id))).excluded.length > 0;
+
       const next = new Map<Element, string>();
-      for (const card of rejected) next.set(hideUnit(card, selector, rejected, cards.length), attr);
+      const hideAttr = revealHidden ? DIM_ATTR : HIDDEN_ATTR;
+      for (const card of rejected) next.set(hideUnit(card, selector, rejected, cards.length), hideAttr);
+      for (const card of matched) next.set(cellOf(card, selector), MATCH_ATTR);
+      if (hunt && anyFilter) {
+        const byPosition = new Map<string, HuntEntry>();
+        for (const entry of hunt.entries.values()) {
+          const c = entry.listing.coordinate;
+          if (c) byPosition.set(`${c.lat},${c.lng}`, entry);
+        }
+        for (const marker of document.querySelectorAll(MAP_MARKER)) {
+          const entry = byPosition.get(marker.getAttribute('position') ?? '');
+          if (entry && rejects(entry)) next.set(marker, hideAttr);
+        }
+      }
       setMarks(next);
-      pill.update({ hidden: rejected.size, total: cards.length, revealed: revealHidden });
+
+      const active = cards.length > 0 && (roomFiltersOn || hasKeywords || geoOn);
+      pill.update(
+        active ? { hidden: rejected.size, total: cards.length, matched: matched.length, revealed: revealHidden } : null,
+      );
+
+      // Every page: fetch descriptions for listings that could still be picks, current page first.
+      if (hunt && hunt.entries.size > 0 && hasKeywords) {
+        const onPage = new Set(cards.map(cardId));
+        const candidates = [...hunt.entries.values()]
+          .filter(({ listing }) => judge.rooms(listing.roomLines) && judge.geo(listing))
+          .filter(({ listing }) => judge.text(`${listing.name}\n${listing.title}\n${listing.subtitle}`).excluded.length === 0)
+          .map(({ listing }) => listing.id)
+          .sort((a, b) => Number(onPage.has(b)) - Number(onPage.has(a)));
+        void hunt.want(candidates);
+      }
+
+      renderPanel(cards, selector, onSearch);
+    }
+
+    function renderPanel(cards: HTMLElement[], selector: string, onSearch: boolean) {
+      if (!hunt || !onSearch || cards.length === 0 || keywords.include.length === 0) {
+        panel.remove();
+        renderedPanel = '';
+        return;
+      }
+      panel.place(resultsContainer(cards, selector));
+
+      const stamp = `${hunt.key}#${hunt.version}#${settingsVersion}`;
+      if (stamp === renderedPanel) return;
+      renderedPanel = stamp;
+
+      const descDone = hunt.descriptionsDone;
+      let progress = '';
+      if (!hunt.error && !hunt.pagesDone) progress = `Scanning pages ${hunt.pagesLoaded}/${hunt.pagesTotal || '…'}…`;
+      else if (descDone < hunt.descriptionsWanted) progress = `Reading descriptions ${descDone}/${hunt.descriptionsWanted}…`;
+
+      const failed = hunt.pagesFailed ? ` (${hunt.pagesFailed} failed)` : '';
+      panel.render({
+        picks: rankPicks(hunt.entries.values(), hunt.descriptions, { filters, keywords, geo, places }),
+        progress,
+        scope: `${hunt.entries.size} homes on ${hunt.pagesLoaded} pages${failed}`,
+        error: hunt.error,
+      });
     }
 
     let timer: number | undefined;
@@ -59,16 +180,37 @@ export default defineContentScript({
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
-    const unwatch = filtersItem.watch((next) => {
+    const unwatchFilters = filtersItem.watch((next) => {
       filters = next;
+      settingsVersion++;
+      apply();
+    });
+    const unwatchKeywords = keywordsItem.watch((next) => {
+      keywords = next;
+      settingsVersion++;
+      apply();
+    });
+    const unwatchGeo = geoItem.watch((next) => {
+      geo = next;
+      settingsVersion++;
+      apply();
+    });
+    const unwatchPlaces = excludedPlacesItem.watch((next) => {
+      places = next;
+      settingsVersion++;
       apply();
     });
 
     ctx.onInvalidated(() => {
       observer.disconnect();
-      unwatch();
+      unwatchFilters();
+      unwatchKeywords();
+      unwatchGeo();
+      unwatchPlaces();
+      hunt?.stop();
       setMarks(new Map());
       pill.remove();
+      panel.remove();
     });
 
     apply();
@@ -81,6 +223,14 @@ function findCards(): { selector: string; cards: HTMLElement[] } {
     if (cards.length > 0) return { selector, cards };
   }
   return { selector: CARD_SELECTORS[0], cards: [] };
+}
+
+function cardId(card: HTMLElement): string | null {
+  const href =
+    card.querySelector<HTMLMetaElement>('meta[itemprop="url"]')?.content ??
+    card.querySelector<HTMLAnchorElement>('a[href*="/rooms/"]')?.getAttribute('href') ??
+    '';
+  return href.match(/\/rooms\/(\d+)/)?.[1] ?? null;
 }
 
 function readCounts(card: HTMLElement) {
@@ -106,6 +256,16 @@ function textRuns(root: Element): string[] {
   return runs;
 }
 
+/** The outermost ancestor holding only this card: its grid cell. */
+function cellOf(card: HTMLElement, selector: string): Element {
+  let el: Element = card;
+  for (let parent = el.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    if (parent.querySelectorAll(selector).length > 1) break;
+    el = parent;
+  }
+  return el;
+}
+
 /**
  * The element to hide for a rejected card: climb from the card while every
  * card inside the ancestor is also rejected, so grid cells (and whole
@@ -120,6 +280,13 @@ function hideUnit(card: HTMLElement, selector: string, rejected: Set<HTMLElement
     if (![...inner].every((c) => rejected.has(c))) break;
     el = parent;
   }
+  return el;
+}
+
+/** The innermost element containing every card on the page. */
+function resultsContainer(cards: HTMLElement[], selector: string): Element {
+  let el: Element = cards[0]!;
+  while (el.parentElement && el.querySelectorAll(selector).length < cards.length) el = el.parentElement;
   return el;
 }
 
@@ -162,10 +329,11 @@ function createPill(onToggle: () => void) {
 
   return {
     remove: () => host.remove(),
-    update(state: { hidden: number; total: number; revealed: boolean } | null) {
+    update(state: { hidden: number; total: number; matched: number; revealed: boolean } | null) {
       pill.hidden = state === null;
       if (!state) return;
-      label.textContent = `Hunter: ${state.revealed ? 'dimming' : 'hiding'} ${state.hidden} of ${state.total}`;
+      const matches = state.matched ? ` · ${state.matched} match${state.matched === 1 ? '' : 'es'} first` : '';
+      label.textContent = `Hunter: ${state.revealed ? 'dimming' : 'hiding'} ${state.hidden} of ${state.total}${matches}`;
       button.textContent = state.revealed ? 'Hide' : 'Show';
       button.disabled = state.hidden === 0;
     },

@@ -6,3 +6,8 @@
   opacity: 0.3 !important;
   filter: grayscale(1) !important;
 }
+
+/* Keyword matches jump to the front of the results grid. */
+[data-airbnb-hunter-match] {
+  order: -1;
+}
