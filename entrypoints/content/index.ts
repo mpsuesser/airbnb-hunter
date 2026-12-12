@@ -4,7 +4,7 @@ import { parseRoomCounts, matchesFilters, hasActiveFilters } from '@/utils/listi
 import { listingText, makeJudge, rankPicks, type HuntEntry } from '@/utils/ranking';
 import { excludedPlacesItem, filtersItem, geoItem, keywordsItem } from '@/utils/settings';
 import { Hunt, isSearchPage, searchKey } from './hunt';
-import { createPanel } from './panel';
+import { count, createPanel } from './panel';
 
 const CARD_SELECTORS = ['[itemprop="itemListElement"]', '[data-testid="card-container"]'] as const;
 const SUBTITLE = '[data-testid="listing-card-subtitle"]';
@@ -156,15 +156,16 @@ export default defineContentScript({
 
       const descDone = hunt.descriptionsDone;
       let progress = '';
-      if (!hunt.error && !hunt.pagesDone) progress = `Scanning pages ${hunt.pagesLoaded}/${hunt.pagesTotal || '…'}…`;
-      else if (descDone < hunt.descriptionsWanted) progress = `Reading descriptions ${descDone}/${hunt.descriptionsWanted}…`;
+      if (!hunt.error && !hunt.pagesDone) progress = `Scanning page ${hunt.pagesLoaded} of ${hunt.pagesTotal || '…'}…`;
+      else if (descDone < hunt.descriptionsWanted) progress = `Reading descriptions ${descDone} of ${hunt.descriptionsWanted}…`;
 
-      const failed = hunt.pagesFailed ? ` (${hunt.pagesFailed} failed)` : '';
+      const failed = hunt.pagesFailed ? ` (${hunt.pagesFailed} didn’t load)` : '';
       panel.render({
         picks: rankPicks(hunt.entries.values(), hunt.descriptions, { filters, keywords, geo, places }),
         progress,
-        scope: `${hunt.entries.size} homes on ${hunt.pagesLoaded} pages${failed}`,
+        scope: `${count(hunt.entries.size, 'home', 'homes')} on ${count(hunt.pagesLoaded, 'page', 'pages')}${failed}`,
         error: hunt.error,
+        keywords: keywords.include,
       });
     }
 
@@ -290,24 +291,41 @@ function resultsContainer(cards: HTMLElement[], selector: string): Element {
   return el;
 }
 
+/** Navy pill; navy text on the button's Airbnb pink measures 6.23:1. */
 const PILL_CSS = `
   :host { all: initial; }
   .pill {
-    position: fixed; left: 16px; bottom: 16px; z-index: 2147483000;
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 8px 8px 14px; border-radius: 999px;
+    position: fixed; inset-inline-start: 16px; bottom: 16px; z-index: 2147483000;
+    display: flex; align-items: center; gap: 12px;
+    padding: 6px 6px 6px 16px; border-radius: 999px; border: 1px solid transparent;
     background: #0b2447; color: #fdf3e3;
-    font: 600 13px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+    font: 500 13px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 20px rgb(0 0 0 / 0.22);
   }
   .pill[hidden] { display: none; }
+  b { font-weight: 700; }
   button {
-    all: initial; cursor: pointer; padding: 5px 12px; border-radius: 999px;
-    background: #ff6b4a; color: #fff;
-    font: 600 12px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+    all: initial; cursor: pointer; padding: 6px 12px; border-radius: 999px;
+    background: #ff7a92; color: #0b2447;
+    font: 650 12px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+    transition: background-color 150ms ease-out, scale 150ms ease-out;
   }
-  button:disabled { cursor: default; opacity: 0.4; }
+  button[hidden] { display: none; }
+  button:active { scale: 0.96; }
+  button:focus-visible { outline: 2px solid #fdf3e3; outline-offset: 2px; }
+  @media (hover: hover) {
+    button:hover { background: #ff9aad; }
+  }
 `;
+
+interface PillState {
+  hidden: number;
+  total: number;
+  matched: number;
+  revealed: boolean;
+}
 
 /** The status pill lives in its own shadow root on <html>, outside Airbnb's React tree. */
 function createPill(onToggle: () => void) {
@@ -320,6 +338,7 @@ function createPill(onToggle: () => void) {
   pill.className = 'pill';
   pill.hidden = true;
   const label = document.createElement('span');
+  label.setAttribute('role', 'status');
   const button = document.createElement('button');
   button.type = 'button';
   button.addEventListener('click', onToggle);
@@ -327,15 +346,25 @@ function createPill(onToggle: () => void) {
   shadow.append(style, pill);
   document.documentElement.append(host);
 
+  let lastText = '';
   return {
     remove: () => host.remove(),
-    update(state: { hidden: number; total: number; matched: number; revealed: boolean } | null) {
+    update(state: PillState | null) {
       pill.hidden = state === null;
       if (!state) return;
-      const matches = state.matched ? ` · ${state.matched} match${state.matched === 1 ? '' : 'es'} first` : '';
-      label.textContent = `Hunter: ${state.revealed ? 'dimming' : 'hiding'} ${state.hidden} of ${state.total}${matches}`;
-      button.textContent = state.revealed ? 'Hide' : 'Show';
-      button.disabled = state.hidden === 0;
+      const verb = state.revealed ? 'is dimming' : 'is hiding';
+      const matches = state.matched ? ` · ${count(state.matched, 'match', 'matches')} on top` : '';
+      const text = `${verb} ${state.hidden} of ${count(state.total, 'listing', 'listings')}${matches}`;
+      // Only touch the live region when the words change, so screen readers aren't spammed.
+      if (text !== lastText) {
+        label.innerHTML = '';
+        const brand = document.createElement('b');
+        brand.textContent = 'Hunter';
+        label.append(brand, ` ${text}`); // "Hunter is hiding 15 of 18 listings · 5 matches on top"
+        lastText = text;
+      }
+      button.hidden = state.hidden === 0;
+      button.textContent = state.revealed ? 'Hide them' : 'Show them';
     },
   };
 }

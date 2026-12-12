@@ -33,80 +33,92 @@ const FIELD_META: Record<FilterField, { label: string; step: number }> = {
   beds: { label: 'Beds', step: 1 },
 };
 
+const REMOVE_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+
 const app = document.querySelector<HTMLDivElement>('#app')!;
 app.innerHTML = `
-  <header>
-    <img src="${logo}" class="logo" alt="" />
+  <header class="masthead">
+    <img src="${logo}" class="logo" alt="" width="40" height="40" />
     <div>
       <h1>Airbnb Hunter</h1>
-      <p class="tagline">Only show homes that fit.</p>
+      <p class="tagline">What do you really want?</p>
     </div>
   </header>
-  <form id="filters">
-    ${FILTER_FIELDS.map((field) => {
-      const { label, step } = FIELD_META[field];
-      return `
-        <fieldset class="range" data-field="${field}">
-          <label class="toggle">
-            <input type="checkbox" name="${field}-enabled" />
-            <span>${label}</span>
-          </label>
-          <div class="bounds">
-            <input type="number" name="${field}-min" min="0" step="${step}" aria-label="${label} minimum" />
-            <span class="dash">to</span>
-            <input type="number" name="${field}-max" min="0" step="${step}" aria-label="${label} maximum" />
-          </div>
-        </fieldset>`;
-    }).join('')}
-    <label class="toggle unknown">
-      <input type="checkbox" name="hideUnknown" />
-      <span>Hide listings that don't show these counts (e.g. hotels)</span>
-    </label>
-    <section class="keywords">
+  <form id="filters" novalidate>
+    <section aria-labelledby="rooms-title">
+      <h2 id="rooms-title">Rooms</h2>
+      <div class="card">
+        ${FILTER_FIELDS.map((field) => {
+          const { label, step } = FIELD_META[field];
+          return `
+          <div class="range">
+            <label class="check">
+              <input type="checkbox" name="${field}-enabled" />
+              <span>${label}</span>
+            </label>
+            <div class="bounds">
+              <input type="number" name="${field}-min" min="0" step="${step}" inputmode="decimal" aria-label="${label} minimum" aria-describedby="range-error" />
+              <span class="to" aria-hidden="true">to</span>
+              <input type="number" name="${field}-max" min="0" step="${step}" inputmode="decimal" aria-label="${label} maximum" aria-describedby="range-error" />
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <label class="check quiet">
+        <input type="checkbox" name="hideUnknown" />
+        <span>Also hide listings without room counts, like hotels</span>
+      </label>
+      <p class="error" id="range-error" role="alert"></p>
+    </section>
+
+    <section aria-labelledby="keywords-title">
+      <h2 id="keywords-title">Keywords</h2>
       <label class="field">
         <span>Prioritize listings mentioning</span>
-        <textarea name="include" rows="2" spellcheck="false"></textarea>
+        <textarea name="include" rows="2" spellcheck="false" placeholder="loft, vaulted ceiling"></textarea>
       </label>
       <label class="field">
         <span>Hide listings mentioning</span>
-        <textarea name="exclude" rows="2" spellcheck="false"></textarea>
+        <textarea name="exclude" rows="2" spellcheck="false" placeholder="guesthouse"></textarea>
       </label>
-      <p class="hint">Comma-separated. Checks names and full descriptions across every results page.</p>
+      <p class="hint">Separate with commas. Hunter reads names and full descriptions on every results page.</p>
     </section>
-    <section class="location">
-      <h2>Location</h2>
-      <div class="places">
-        <span class="places-title">Nothing in</span>
-        <ul class="place-list"></ul>
-        <div class="add-place">
-          <input type="text" name="place-query" spellcheck="false" placeholder="Add a place, e.g. Las Vegas, NV" />
-          <button type="button" id="add-place">Add</button>
-        </div>
-        <span class="place-status" aria-live="polite"></span>
+
+    <section aria-labelledby="location-title">
+      <h2 id="location-title">Location</h2>
+      <h3 id="places-title">Nothing in</h3>
+      <ul class="places" aria-labelledby="places-title"></ul>
+      <div class="add-place">
+        <input type="text" name="place-query" aria-labelledby="places-title" placeholder="Las Vegas, NV" autocomplete="off" spellcheck="false" />
+        <button type="button" id="add-place" class="primary">Add</button>
       </div>
-      ${DIRECTIONS.map(
-        (d) => `
-        <div class="limit">
-          <label class="toggle">
-            <input type="checkbox" name="${d}-enabled" />
-            <span>${DIRECTION_LABEL[d]}</span>
-          </label>
-          <input type="text" name="${d}-place" spellcheck="false" aria-label="${DIRECTION_LABEL[d]}" />
-          <span class="resolved" data-for="${d}"></span>
-        </div>`,
-      ).join('')}
-      <p class="hint">Type a place or a coordinate. Places are looked up on OpenStreetMap; a listing is out if it's inside the place's boundary or Airbnb labels it with the place.</p>
+      <p class="place-status" role="status"></p>
+      <div class="limits">
+        ${DIRECTIONS.map(
+          (d) => `
+          <div class="limit">
+            <label class="check">
+              <input type="checkbox" name="${d}-enabled" />
+              <span>${DIRECTION_LABEL[d]}</span>
+            </label>
+            <input type="text" name="${d}-place" spellcheck="false" autocomplete="off" aria-label="${DIRECTION_LABEL[d]}" aria-describedby="resolved-${d}" />
+            <span class="resolved" id="resolved-${d}" data-for="${d}"></span>
+          </div>`,
+        ).join('')}
+      </div>
+      <p class="hint">Enter a city, state, country or a coordinate like 37.54. Places come from OpenStreetMap. A listing is out when it sits inside the place, or when Airbnb names the place in its location.</p>
     </section>
-    <p class="error" role="alert" hidden></p>
+
     <footer>
-      <span class="status" aria-live="polite"></span>
-      <button type="button" id="reset">Reset all to defaults</button>
+      <span class="status" role="status"></span>
+      <button type="button" id="reset" class="quiet-danger">Reset all to defaults</button>
     </footer>
   </form>
 `;
 
 const form = app.querySelector<HTMLFormElement>('#filters')!;
-const errorEl = app.querySelector<HTMLParagraphElement>('.error')!;
+const errorEl = app.querySelector<HTMLParagraphElement>('#range-error')!;
 const statusEl = app.querySelector<HTMLSpanElement>('.status')!;
 
 const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
@@ -156,8 +168,8 @@ async function lookUp(text: string, direction: Direction): Promise<number | null
 // --- "Nothing in" places ---
 
 let places: ExcludedPlace[] = DEFAULT_EXCLUDED_PLACES;
-const placeList = app.querySelector<HTMLUListElement>('.place-list')!;
-const placeStatus = app.querySelector<HTMLSpanElement>('.place-status')!;
+const placeList = app.querySelector<HTMLUListElement>('.places')!;
+const placeStatus = app.querySelector<HTMLParagraphElement>('.place-status')!;
 const addButton = app.querySelector<HTMLButtonElement>('#add-place')!;
 
 const esc = (s: string) =>
@@ -169,14 +181,14 @@ function renderPlaces(next: ExcludedPlace[]) {
     ? next
         .map(
           (p, i) => `
-        <li>
+        <li class="place">
           <span class="place-name">${esc(p.display)}</span>
-          <span class="place-kind">${esc(p.kind)}${p.shape ? '' : ' · by label'}</span>
-          <button type="button" class="remove" data-index="${i}" aria-label="Remove ${esc(p.display)}">×</button>
+          <span class="place-kind">${esc(p.kind)}${p.shape ? '' : ' · name only'}</span>
+          <button type="button" class="remove" data-index="${i}" aria-label="Remove ${esc(p.display)}">${REMOVE_ICON}</button>
         </li>`,
         )
         .join('')
-    : '<li class="none">Nowhere excluded</li>';
+    : '<li class="none">No places excluded yet. Add a city, state or country.</li>';
 }
 
 async function nominatim(query: string, threshold: number): Promise<NominatimResult | null> {
@@ -190,7 +202,7 @@ async function nominatim(query: string, threshold: number): Promise<NominatimRes
     polygon_threshold: String(threshold),
   });
   const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`);
-  if (!res.ok) throw new Error(`lookup failed (${res.status})`);
+  if (!res.ok) throw new Error(`OpenStreetMap didn't answer (error ${res.status}). Wait a moment and try again.`);
   const [hit] = (await res.json()) as NominatimResult[];
   return hit ?? null;
 }
@@ -201,7 +213,7 @@ async function addPlace() {
   if (!query) return;
   addButton.disabled = true;
   placeStatus.classList.remove('bad');
-  placeStatus.textContent = `Looking up ${query}…`;
+  placeStatus.textContent = `Looking up “${query}”…`;
   try {
     // Coarse boundary first (fine for countries); refetch finer for smaller places.
     let hit = await nominatim(query, polygonThreshold('country'));
@@ -209,7 +221,7 @@ async function addPlace() {
       await new Promise((r) => setTimeout(r, 1000)); // OpenStreetMap asks for ≤ 1 request/second
       hit = (await nominatim(query, polygonThreshold(hit.addresstype))) ?? hit;
     }
-    if (!hit) throw new Error(`couldn't find "${query}"`);
+    if (!hit) throw new Error(`Couldn't find “${query}”. Try adding the state or country, like “Albany, NY”.`);
     const place = placeFromNominatim(query, hit);
     const next = [...places.filter((p) => p.display !== place.display), place];
     await excludedPlacesItem.setValue(next);
@@ -217,7 +229,8 @@ async function addPlace() {
     field.value = '';
     placeStatus.textContent = `Added ${place.display}`;
   } catch (err) {
-    placeStatus.textContent = err instanceof Error ? err.message : String(err);
+    placeStatus.textContent =
+      err instanceof TypeError ? 'Couldn’t reach OpenStreetMap. Check your connection and try again.' : err instanceof Error ? err.message : String(err);
     placeStatus.classList.add('bad');
   } finally {
     addButton.disabled = false;
@@ -234,10 +247,16 @@ input('place-query').addEventListener('keydown', (e) => {
 placeList.addEventListener('click', async (e) => {
   const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button.remove');
   if (!button) return;
-  const next = places.filter((_, i) => i !== Number(button.dataset.index));
+  const index = Number(button.dataset.index);
+  const removed = places[index];
+  const next = places.filter((_, i) => i !== index);
   await excludedPlacesItem.setValue(next);
   renderPlaces(next);
-  placeStatus.textContent = '';
+  placeStatus.classList.remove('bad');
+  placeStatus.textContent = removed ? `Removed ${removed.display}` : '';
+  // The focused button is gone: land on its neighbour, or the add field when the list is empty.
+  const buttons = placeList.querySelectorAll<HTMLButtonElement>('button.remove');
+  (buttons[Math.min(index, buttons.length - 1)] ?? input('place-query')).focus();
 });
 
 async function onPlaceChange(direction: Direction) {
@@ -256,7 +275,7 @@ async function onPlaceChange(direction: Direction) {
     value = null;
   }
   if (value === null) {
-    el.textContent = 'Not found';
+    el.textContent = 'Not found. Try “City, ST” or a coordinate.';
     el.classList.add('bad');
     return;
   }
@@ -276,8 +295,13 @@ function render(filters: Filters) {
   input('hideUnknown').checked = filters.hideUnknown;
 }
 
-/** Read the form; returns an error message instead when a range is invalid. */
-function read(): Filters | string {
+interface RangeProblem {
+  field: FilterField;
+  message: string;
+}
+
+/** Read the form; returns the first invalid range instead when there is one. */
+function read(): Filters | RangeProblem {
   const next = { hideUnknown: input('hideUnknown').checked } as Filters;
   for (const field of FILTER_FIELDS) {
     const enabled = input(`${field}-enabled`).checked;
@@ -285,9 +309,10 @@ function read(): Filters | string {
     const max = input(`${field}-max`).valueAsNumber;
     const { label } = FIELD_META[field];
     if (enabled) {
-      if (Number.isNaN(min) || Number.isNaN(max)) return `${label}: enter both a minimum and a maximum.`;
-      if (min < 0 || max < 0) return `${label}: counts can't be negative.`;
-      if (min > max) return `${label}: the minimum is higher than the maximum.`;
+      const fail = (message: string) => ({ field, message: `${label}: ${message}` });
+      if (Number.isNaN(min) || Number.isNaN(max)) return fail('enter both a minimum and a maximum.');
+      if (min < 0 || max < 0) return fail('use 0 or more.');
+      if (min > max) return fail('make the minimum no higher than the maximum.');
     }
     next[field] = {
       enabled,
@@ -301,21 +326,27 @@ function read(): Filters | string {
 let statusTimer: number | undefined;
 async function save() {
   const next = read();
-  errorEl.hidden = typeof next !== 'string';
-  if (typeof next === 'string') {
-    errorEl.textContent = next;
-    return;
+  const invalid = 'message' in next ? (next as RangeProblem) : null;
+  errorEl.textContent = invalid?.message ?? '';
+  for (const field of FILTER_FIELDS) {
+    for (const end of ['min', 'max']) {
+      const el = input(`${field}-${end}`);
+      if (invalid?.field === field) el.setAttribute('aria-invalid', 'true');
+      else el.removeAttribute('aria-invalid');
+    }
   }
+  if (invalid) return;
+  const filters = next as Filters;
   const keywords = readKeywords();
   geo = { ...geo };
   for (const d of DIRECTIONS) geo[d] = { ...geo[d], enabled: input(`${d}-enabled`).checked };
-  await Promise.all([filtersItem.setValue(next), keywordsItem.setValue(keywords), geoItem.setValue(geo)]);
-  render(next);
+  await Promise.all([filtersItem.setValue(filters), keywordsItem.setValue(keywords), geoItem.setValue(geo)]);
+  render(filters);
   renderKeywords(keywords);
   renderGeo(geo);
   statusEl.textContent = 'Saved';
   clearTimeout(statusTimer);
-  statusTimer = window.setTimeout(() => (statusEl.textContent = ''), 1200);
+  statusTimer = window.setTimeout(() => (statusEl.textContent = ''), 2000);
 }
 
 form.addEventListener('change', (e) => {

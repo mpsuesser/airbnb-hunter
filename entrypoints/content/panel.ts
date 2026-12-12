@@ -7,59 +7,92 @@ export interface PanelState {
   /** e.g. "270 homes on 15 pages". */
   scope: string;
   error: string | null;
+  /** The include keywords, for the empty state. */
+  keywords: string[];
 }
 
 const INITIAL_VISIBLE = 12;
 
+/*
+ * Airbnb pages are light-only. Measured pairs (WCAG 2): --muted on --bg 4.94,
+ * --accent-solid text on --bg 4.70, white on --accent-solid 5.16, --danger on --bg 5.35.
+ * Font sizes stay in px: rem here would follow Airbnb's root size, not the reader's.
+ */
 const CSS = `
-  :host { all: initial; display: block; margin: 0 0 32px; }
+  :host {
+    all: initial; display: block; margin: 0 0 32px;
+    --bg: #fdf3e3; --fg: #0b2447; --muted: #5b6b82; --line: #efdfc4; --hover: #f6e7cd;
+    --accent-solid: #d90b3e; --danger: #b8360c;
+  }
   * { box-sizing: border-box; }
   .panel {
-    padding: 18px 20px 20px; border-radius: 16px;
-    background: #fdf3e3; color: #0b2447;
+    padding: 18px 20px 20px; border-radius: 16px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--fg);
     font: 400 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
-    border: 1px solid #efdfc4;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   }
-  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  h2 { margin: 0; font-size: 18px; font-weight: 700; }
-  .meta { color: #5b6b82; font-size: 13px; }
-  .progress { color: #c2481f; font-size: 13px; font-weight: 600; }
-  .actions { margin-left: auto; display: flex; gap: 6px; }
+  header { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+  .title { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+  h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.2; }
+  .meta, .progress { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .meta { color: var(--muted); }
+  .progress { color: var(--accent-solid); font-weight: 600; }
+  .actions { margin-inline-start: auto; display: flex; gap: 8px; }
   button {
     all: initial; cursor: pointer; padding: 5px 12px; border-radius: 999px;
-    border: 1px solid #e3d2b4; color: #0b2447;
+    border: 1px solid var(--line); color: var(--fg);
     font: 600 12px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+    transition: background-color 150ms ease-out, scale 150ms ease-out;
   }
-  button:hover { background: #f6e7cd; }
-  .empty, .error { margin: 12px 0 0; color: #5b6b82; font-size: 13px; }
-  .error { color: #c2321b; }
+  button:active { scale: 0.96; }
+  button:focus-visible, a.card:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  a.card:focus-visible { border-radius: 12px; outline-offset: 4px; }
+  .note { margin: 12px 0 0; color: var(--muted); font-size: 13px; text-wrap: pretty; }
+  .note.error { color: var(--danger); }
   .grid {
-    display: grid; gap: 16px; margin-top: 14px;
+    display: grid; gap: 20px 16px; margin-top: 16px;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   }
   a.card { display: block; color: inherit; text-decoration: none; }
   .photo {
     position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden;
-    background: #efdfc4;
+    background: var(--line);
   }
   .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Image edge: pure black at 10%, never a tinted neutral. */
+  .photo::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+  }
   .page {
-    position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px;
-    background: rgb(11 36 71 / 0.8); color: #fff; font-size: 11px; font-weight: 600;
+    position: absolute; top: 8px; inset-inline-start: 8px; z-index: 1;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgb(11 36 71 / 0.85); color: #fff;
+    font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
   }
   .name {
-    margin-top: 8px; font-weight: 600;
+    margin-top: 8px; font-weight: 600; line-height: 1.3;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  a.card:hover .name { text-decoration: underline; }
-  .line { color: #5b6b82; font-size: 13px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .line { color: var(--muted); font-size: 13px; }
+  .price { margin-top: 2px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
   .chip {
-    padding: 1px 8px; border-radius: 999px; background: #ff6b4a; color: #fff;
-    font-size: 11px; font-weight: 600;
+    padding: 1px 8px; border-radius: 999px; background: var(--accent-solid); color: #fff;
+    font-size: 12px; font-weight: 600; white-space: nowrap;
   }
-  .collapsed .grid, .collapsed .empty { display: none; }
+  .collapsed .body { display: none; }
+  @media (hover: hover) {
+    button:hover { background: var(--hover); }
+    a.card:hover .name { text-decoration: underline; text-underline-offset: 2px; }
+  }
 `;
+
+const plural = new Intl.PluralRules('en');
+/** "1 home", "270 homes". */
+export const count = (n: number, one: string, other: string) =>
+  `${n.toLocaleString('en')} ${plural.select(n) === 'one' ? one : other}`;
+const anyOf = new Intl.ListFormat('en', { type: 'disjunction' });
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -81,12 +114,12 @@ function card(pick: Pick): string {
     <a class="card" href="${esc(href)}" target="_blank" rel="noopener">
       <div class="photo">
         ${listing.photo ? `<img src="${esc(photoUrl(listing.photo))}" alt="" loading="lazy" />` : ''}
-        <span class="page">p.${pick.page}</span>
+        <span class="page">Page ${pick.page}</span>
       </div>
       <div class="name">${esc(listing.name || listing.title)}</div>
       <div class="line">${esc(listing.title)}${listing.rating ? ` · ★ ${esc(listing.rating)}` : ''}</div>
       <div class="line">${esc(listing.roomLines.join(' · '))}</div>
-      <div class="line">${esc(listing.price)}</div>
+      ${listing.price ? `<div class="price">${esc(listing.price)}</div>` : ''}
       <div class="chips">${pick.matched.map((k) => `<span class="chip">${esc(k)}</span>`).join('')}</div>
     </a>`;
 }
@@ -97,8 +130,9 @@ export function createPanel(onRescan: () => void) {
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = CSS;
-  const root = document.createElement('div');
+  const root = document.createElement('section');
   root.className = 'panel';
+  root.setAttribute('aria-labelledby', 'hunter-picks-title');
   shadow.append(style, root);
 
   let collapsed = false;
@@ -115,6 +149,8 @@ export function createPanel(onRescan: () => void) {
 
   const head = document.createElement('div');
   const body = document.createElement('div');
+  body.className = 'body';
+  body.id = 'hunter-picks-body';
   root.append(head, body);
 
   /** Only touch the DOM when the markup changed, so images don't reload while scanning. */
@@ -130,26 +166,35 @@ export function createPanel(onRescan: () => void) {
     root.classList.toggle('collapsed', collapsed);
     const visible = showAll ? state.picks : state.picks.slice(0, INITIAL_VISIBLE);
     const more = state.picks.length - INITIAL_VISIBLE;
+    const focused = (shadow.activeElement as HTMLElement | null)?.dataset.action;
     set(
       head,
       `
       <header>
-        <h2>Hunter picks${state.picks.length ? ` · ${state.picks.length}` : ''}</h2>
-        <span class="meta">${esc(state.scope)}</span>
-        ${state.progress ? `<span class="progress">${esc(state.progress)}</span>` : ''}
+        <div class="title">
+          <h2 id="hunter-picks-title">Hunter picks${state.picks.length ? ` · ${state.picks.length}` : ''}</h2>
+          <span class="meta">${esc(state.scope)}</span>
+          ${state.progress ? `<span class="progress">${esc(state.progress)}</span>` : ''}
+        </div>
         <div class="actions">
-          ${more > 0 && !collapsed ? `<button data-action="all">${showAll ? 'Show fewer' : `Show all ${state.picks.length}`}</button>` : ''}
-          <button data-action="rescan">Rescan</button>
-          <button data-action="collapse">${collapsed ? 'Expand' : 'Collapse'}</button>
+          ${more > 0 && !collapsed ? `<button type="button" data-action="all">${showAll ? 'Show fewer' : `Show all ${state.picks.length}`}</button>` : ''}
+          <button type="button" data-action="rescan">Rescan</button>
+          <button type="button" data-action="collapse" aria-expanded="${!collapsed}" aria-controls="hunter-picks-body">${collapsed ? 'Expand' : 'Collapse'}</button>
         </div>
       </header>
-      ${state.error ? `<p class="error">Couldn't scan this search: ${esc(state.error)}</p>` : ''}`,
+      ${state.error ? `<p class="note error">Couldn’t scan this search (${esc(state.error)}). Rescan to try again.</p>` : ''}`,
     );
+    // Re-rendering replaced the button the user just pressed; keep their place.
+    if (focused) shadow.querySelector<HTMLElement>(`[data-action="${focused}"]`)?.focus();
     set(
       body,
       visible.length
         ? `<div class="grid">${visible.map(card).join('')}</div>`
-        : `<p class="empty">${state.progress ? 'Looking…' : 'No listings mention your keywords.'}</p>`,
+        : `<p class="note">${
+            state.progress
+              ? 'Scanning results…'
+              : `No listings in this search mention ${esc(anyOf.format(state.keywords.map((k) => `“${k}”`)))}.`
+          }</p>`,
     );
   }
 
