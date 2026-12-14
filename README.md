@@ -3,6 +3,7 @@
 </p>
 
 <h1 align="center">Hunter for Airbnb</h1>
+<p align="center"><a href="https://chromewebstore.google.com/detail/hunter-for-airbnb/hijhmbkjldenciegbdajejmhbhddkejo">Chrome Web Store</a></p>
 
 **What are you actually looking for?**
 
