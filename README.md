@@ -5,7 +5,7 @@
 <h1 align="center">
   Hunter for Airbnb
   <br>
-  <a href="https://chromewebstore.google.com/detail/hunter-for-airbnb/hijhmbkjldenciegbdajejmhbhddkejo"><img src="branding/chrome-web-store-badge.png" height="82" alt="Available in the Chrome Web Store"></a>
+  <a href="https://chromewebstore.google.com/detail/hunter-for-airbnb/hijhmbkjldenciegbdajejmhbhddkejo"><img src="branding/chrome-web-store-badge.png" height="82" alt="Available in the Chrome Web Store"></a> <a href="https://addons.mozilla.org/firefox/addon/hunter-for-airbnb/"><img src="branding/firefox-add-ons-badge.png" height="82" alt="Get the add-on for Firefox"></a>
 </h1>
 
 Hunter for Airbnb is a browser extension. It hides the Airbnb listings that don’t fit what you want and puts the best matches at the top.
