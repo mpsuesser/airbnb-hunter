@@ -8,8 +8,6 @@
   <a href="https://chromewebstore.google.com/detail/hunter-for-airbnb/hijhmbkjldenciegbdajejmhbhddkejo"><img src="branding/chrome-web-store-badge.png" height="82" alt="Available in the Chrome Web Store"></a>
 </h1>
 
-**What are you actually looking for?**
-
 Hunter for Airbnb is a browser extension. It hides the Airbnb listings that don’t fit what you want and puts the best matches at the top.
 
 https://github.com/user-attachments/assets/bb55d656-bcb1-442b-8817-2aa682829f0d
