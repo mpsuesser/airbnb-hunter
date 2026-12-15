@@ -2,8 +2,11 @@
   <img src="branding/logo.svg" width="96" height="96" alt="">
 </p>
 
-<h1 align="center">Hunter for Airbnb</h1>
-<p align="center"><a href="https://chromewebstore.google.com/detail/hunter-for-airbnb/hijhmbkjldenciegbdajejmhbhddkejo">Chrome Web Store</a></p>
+<h1 align="center">
+  Hunter for Airbnb
+  <br>
+  <a href="https://chromewebstore.google.com/detail/hunter-for-airbnb/hijhmbkjldenciegbdajejmhbhddkejo"><img src="branding/chrome-web-store-badge.png" height="82" alt="Available in the Chrome Web Store"></a>
+</h1>
 
 **What are you actually looking for?**
 
