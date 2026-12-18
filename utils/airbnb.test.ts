@@ -23,7 +23,7 @@ const result = {
       { type: 'OTHER', body: 'Free cancellation' },
     ],
   },
-  structuredDisplayPrice: { primaryLine: { accessibilityLabel: '$998 for 5 nights' } },
+  structuredDisplayPrice: { primaryLine: { accessibilityLabel: '$998 for 5 nights', discountedPrice: '$998', price: '$1,200' } },
   contextualPictures: [
     { picture: 'https://a0.muscache.com/im/pictures/x.jpeg' },
     { picture: 'https://a0.muscache.com/im/pictures/y.jpeg' },
@@ -54,6 +54,7 @@ describe('parseSearchPage', () => {
           subtitle: 'Tagus River views and private balcony',
           roomLines: ['1 bedroom', '1 double bed', '2 baths'],
           price: '$998 for 5 nights',
+          pinPrice: '$998',
           rating: '4.95 (422)',
           photos: ['https://a0.muscache.com/im/pictures/x.jpeg', 'https://a0.muscache.com/im/pictures/y.jpeg'],
           linkParams: { check_in: '2027-01-21', check_out: '2027-01-26', adults: '2' },

@@ -19,6 +19,8 @@ export interface SearchListing {
   roomLines: string[];
   /** e.g. "$998 for 5 nights". */
   price: string;
+  /** The short price a map pin shows, e.g. "$2,822". Empty when Airbnb gives none. */
+  pinPrice: string;
   /** e.g. "4.95 (422)". */
   rating: string;
   /** Every photo Airbnb includes with the search result, in order (cover first). */
@@ -105,6 +107,10 @@ function parseListing(result: Json): SearchListing | null {
       .filter((line) => line.type === 'BEDINFO' || line.type === 'BATHROOMINFO')
       .map((line) => str(line.body)),
     price: str(priceLine.accessibilityLabel) || str(priceLine.price) || str(priceLine.discountedPrice),
+    pinPrice:
+      str(priceLine.discountedPrice) ||
+      str(priceLine.price) ||
+      (str(priceLine.accessibilityLabel).match(/[$€£¥]\s?[\d,.]+/)?.[0] ?? ''),
     rating: str(result.avgRatingLocalized),
     photos: ((result.contextualPictures ?? []) as Json[]).map((p) => str(p?.picture)).filter(Boolean),
     linkParams,

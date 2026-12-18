@@ -11,3 +11,8 @@
 [data-airbnb-hunter-match] {
   order: -1;
 }
+
+/* Airbnb's own pin, where Hunter draws one for the same listing. */
+[data-airbnb-hunter-replaced] {
+  display: none !important;
+}

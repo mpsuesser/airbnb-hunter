@@ -5,14 +5,13 @@ import { listingText, makeJudge, rankPicks, type HuntEntry } from '@/utils/ranki
 import { excludedPlacesItem, filtersItem, geoItem, keywordsItem } from '@/utils/settings';
 import { Hunt, isSearchPage, searchKey } from './hunt';
 import { count, createPanel } from './panel';
+import { createMapPins, MAP_MARKER } from './pins';
 
 const CARD_SELECTORS = ['[itemprop="itemListElement"]', '[data-testid="card-container"]'] as const;
 const SUBTITLE = '[data-testid="listing-card-subtitle"]';
 const HIDDEN_ATTR = 'data-airbnb-hunter-hidden';
 const DIM_ATTR = 'data-airbnb-hunter-dim';
 const MATCH_ATTR = 'data-airbnb-hunter-match';
-/** Google Maps pins; `position` is the listing's "lat,lng", exactly as in the search data. */
-const MAP_MARKER = 'gmp-advanced-marker[position]';
 const RESCAN_DELAY_MS = 150;
 
 export default defineContentScript({
@@ -35,11 +34,16 @@ export default defineContentScript({
       revealHidden = !revealHidden;
       apply();
     });
-    const panel = createPanel(() => {
-      hunt?.stop();
-      hunt = null;
-      apply();
-    });
+    // Clicking a pin does nothing yet; the listing preview comes next.
+    const mapPins = createMapPins({ onSelect: () => {}, onShown: () => {} });
+    const panel = createPanel(
+      () => {
+        hunt?.stop();
+        hunt = null;
+        apply();
+      },
+      { onShown: (picks) => mapPins.show(picks), onActive: (id) => mapPins.setActive(id) },
+    );
 
     function setMarks(next: Map<Element, string>) {
       for (const [el, attr] of marked) {
@@ -142,6 +146,7 @@ export default defineContentScript({
       }
 
       renderPanel(cards, selector, onSearch);
+      mapPins.syncNative();
     }
 
     function renderPanel(cards: HTMLElement[], selector: string, onSearch: boolean) {
@@ -224,6 +229,7 @@ export default defineContentScript({
       setMarks(new Map());
       pill.remove();
       panel.remove();
+      mapPins.clear();
     }
     ctx.onInvalidated(teardown);
 
