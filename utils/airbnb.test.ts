@@ -24,7 +24,11 @@ const result = {
     ],
   },
   structuredDisplayPrice: { primaryLine: { accessibilityLabel: '$998 for 5 nights' } },
-  contextualPictures: [{ picture: 'https://a0.muscache.com/im/pictures/x.jpeg' }],
+  contextualPictures: [
+    { picture: 'https://a0.muscache.com/im/pictures/x.jpeg' },
+    { picture: 'https://a0.muscache.com/im/pictures/y.jpeg' },
+    { caption: 'no picture' },
+  ],
   listingParamOverrides: { checkin: '2027-01-21', checkout: '2027-01-26', adults: 2, children: 0 },
 };
 
@@ -51,7 +55,7 @@ describe('parseSearchPage', () => {
           roomLines: ['1 bedroom', '1 double bed', '2 baths'],
           price: '$998 for 5 nights',
           rating: '4.95 (422)',
-          photo: 'https://a0.muscache.com/im/pictures/x.jpeg',
+          photos: ['https://a0.muscache.com/im/pictures/x.jpeg', 'https://a0.muscache.com/im/pictures/y.jpeg'],
           linkParams: { check_in: '2027-01-21', check_out: '2027-01-26', adults: '2' },
         },
       ],

@@ -21,7 +21,8 @@ export interface SearchListing {
   price: string;
   /** e.g. "4.95 (422)". */
   rating: string;
-  photo: string | null;
+  /** Every photo Airbnb includes with the search result, in order (cover first). */
+  photos: string[];
   /** Query params to keep the search's dates and guests on the listing link. */
   linkParams: Record<string, string>;
 }
@@ -105,7 +106,7 @@ function parseListing(result: Json): SearchListing | null {
       .map((line) => str(line.body)),
     price: str(priceLine.accessibilityLabel) || str(priceLine.price) || str(priceLine.discountedPrice),
     rating: str(result.avgRatingLocalized),
-    photo: str(result.contextualPictures?.[0]?.picture) || null,
+    photos: ((result.contextualPictures ?? []) as Json[]).map((p) => str(p?.picture)).filter(Boolean),
     linkParams,
   };
 }
