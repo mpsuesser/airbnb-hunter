@@ -55,6 +55,7 @@ describe('parseSearchPage', () => {
           roomLines: ['1 bedroom', '1 double bed', '2 baths'],
           price: '$998 for 5 nights',
           pinPrice: '$998',
+          priceParts: { original: '$1,200', current: '$998', qualifier: '' },
           rating: '4.95 (422)',
           photos: ['https://a0.muscache.com/im/pictures/x.jpeg', 'https://a0.muscache.com/im/pictures/y.jpeg'],
           linkParams: { check_in: '2027-01-21', check_out: '2027-01-26', adults: '2' },

@@ -21,6 +21,8 @@ export interface SearchListing {
   price: string;
   /** The short price a map pin shows, e.g. "$2,822". Empty when Airbnb gives none. */
   pinPrice: string;
+  /** The price as Airbnb's preview card lays it out: "$3,513" struck through, "$2,961", "monthly". */
+  priceParts: { original: string; current: string; qualifier: string };
   /** e.g. "4.95 (422)". */
   rating: string;
   /** Every photo Airbnb includes with the search result, in order (cover first). */
@@ -111,6 +113,11 @@ function parseListing(result: Json): SearchListing | null {
       str(priceLine.discountedPrice) ||
       str(priceLine.price) ||
       (str(priceLine.accessibilityLabel).match(/[$€£¥]\s?[\d,.]+/)?.[0] ?? ''),
+    priceParts: {
+      original: str(priceLine.originalPrice) || (priceLine.discountedPrice ? str(priceLine.price) : ''),
+      current: str(priceLine.discountedPrice) || str(priceLine.price),
+      qualifier: str(priceLine.qualifier),
+    },
     rating: str(result.avgRatingLocalized),
     photos: ((result.contextualPictures ?? []) as Json[]).map((p) => str(p?.picture)).filter(Boolean),
     linkParams,

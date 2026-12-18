@@ -13,6 +13,7 @@ const listing = (id: string, over: Partial<SearchListing> = {}): SearchListing =
   roomLines: ['1 bedroom', '1 bed', '1 bath'],
   price: '',
   pinPrice: '',
+  priceParts: { original: '', current: '', qualifier: '' },
   rating: '',
   photos: [],
   linkParams: {},

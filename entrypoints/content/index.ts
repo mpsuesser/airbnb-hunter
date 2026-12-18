@@ -6,6 +6,7 @@ import { excludedPlacesItem, filtersItem, geoItem, keywordsItem } from '@/utils/
 import { Hunt, isSearchPage, searchKey } from './hunt';
 import { count, createPanel } from './panel';
 import { createMapPins, MAP_MARKER } from './pins';
+import { createPreview } from './preview';
 
 const CARD_SELECTORS = ['[itemprop="itemListElement"]', '[data-testid="card-container"]'] as const;
 const SUBTITLE = '[data-testid="listing-card-subtitle"]';
@@ -34,8 +35,11 @@ export default defineContentScript({
       revealHidden = !revealHidden;
       apply();
     });
-    // Clicking a pin does nothing yet; the listing preview comes next.
-    const mapPins = createMapPins({ onSelect: () => {}, onShown: () => {} });
+    const preview = createPreview((id) => mapPins.setSelected(id));
+    const mapPins = createMapPins({
+      onSelect: (pick, at) => preview.show(pick, at),
+      onShown: (picks) => preview.keepOnly(new Set(picks.map((p) => p.listing.id))),
+    });
     const panel = createPanel(
       () => {
         hunt?.stop();
@@ -230,6 +234,7 @@ export default defineContentScript({
       pill.remove();
       panel.remove();
       mapPins.clear();
+      preview.hide();
     }
     ctx.onInvalidated(teardown);
 
