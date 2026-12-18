@@ -46,7 +46,14 @@ export default defineContentScript({
         hunt = null;
         apply();
       },
-      { onShown: (picks) => mapPins.show(picks), onActive: (id) => mapPins.setActive(id) },
+      {
+        onShown: (picks) => mapPins.show(picks),
+        onActive: (id) => mapPins.setActive(id),
+        onToggleHidden: () => {
+          revealHidden = !revealHidden;
+          apply();
+        },
+      },
     );
 
     function setMarks(next: Map<Element, string>) {
@@ -134,9 +141,9 @@ export default defineContentScript({
       setMarks(next);
 
       const active = cards.length > 0 && (roomFiltersOn || hasKeywords || geoOn);
-      pill.update(
-        active ? { hidden: rejected.size, total: cards.length, matched: matched.length, revealed: revealHidden } : null,
-      );
+      const status: PillState | null = active
+        ? { hidden: rejected.size, total: cards.length, matched: matched.length, revealed: revealHidden }
+        : null;
 
       // Every page: fetch descriptions for listings that could still be picks, current page first.
       if (hunt && hunt.entries.size > 0 && hasKeywords) {
@@ -149,20 +156,22 @@ export default defineContentScript({
         void hunt.want(candidates);
       }
 
-      renderPanel(cards, selector, onSearch);
+      // With the picks panel up, the hidden-listings status lives in its header; otherwise it floats.
+      const inPanel = renderPanel(cards, selector, onSearch, status);
+      pill.update(inPanel ? null : status);
       mapPins.syncNative();
     }
 
-    function renderPanel(cards: HTMLElement[], selector: string, onSearch: boolean) {
+    function renderPanel(cards: HTMLElement[], selector: string, onSearch: boolean, status: PillState | null): boolean {
       if (!hunt || !onSearch || cards.length === 0 || keywords.include.length === 0) {
         panel.remove();
         renderedPanel = '';
-        return;
+        return false;
       }
       panel.place(resultsContainer(cards, selector));
 
-      const stamp = `${hunt.key}#${hunt.version}#${settingsVersion}`;
-      if (stamp === renderedPanel) return;
+      const stamp = `${hunt.key}#${hunt.version}#${settingsVersion}#${JSON.stringify(status)}`;
+      if (stamp === renderedPanel) return true;
       renderedPanel = stamp;
 
       const descDone = hunt.descriptionsDone;
@@ -179,7 +188,9 @@ export default defineContentScript({
         scope: `${count(hunt.entries.size, 'home', 'homes')} on ${count(hunt.pagesLoaded, 'page', 'pages')}${failed}`,
         error: hunt.error,
         keywords: keywords.include,
+        status,
       });
+      return true;
     }
 
     let timer: number | undefined;
@@ -352,7 +363,7 @@ const PILL_CSS = `
   }
 `;
 
-interface PillState {
+export interface PillState {
   hidden: number;
   total: number;
   matched: number;
