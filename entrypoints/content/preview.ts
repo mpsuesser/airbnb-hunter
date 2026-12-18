@@ -40,7 +40,7 @@ const CSS = `
   }
   .close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; overflow: visible; }
   .close:focus-visible, a.info:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-  @media (hover: hover) { .close:hover { background: #fff; scale: 1.06; } a.info:hover .title { text-decoration: underline; } }
+  @media (hover: hover) { .close:hover { background: #fff; scale: 1.06; } }
 `;
 
 const esc = (s: string) =>
