@@ -64,11 +64,11 @@ Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**
 
 ## Use it
 
-1. Click the Hunter for Airbnb icon in the toolbar and set your rooms, words and places. It saves your changes automatically.
+1. On an Airbnb search, click the **Hunter** pill next to Airbnb’s Filters pill and set your rooms, words and places. It saves your changes automatically.
 2. Search on [airbnb.com](https://www.airbnb.com) as usual. Hunter for Airbnb filters each page as it loads and reads the rest of the search in the background.
 3. Click **Expand** on Hunter for Airbnb picks to see the matches from every page. Click **Rescan** to read the search again from the first page.
 
-To start over, click **Reset all to defaults** at the bottom of the popup.
+To start over, click **Reset all** at the bottom of the Hunter panel.
 
 ## Privacy
 
@@ -93,7 +93,7 @@ bun run release       # submit to both stores (see Releasing)
 | Path | Contents |
 | --- | --- |
 | `wxt.config.ts` | Manifest: name, permissions and host permissions |
-| `entrypoints/popup/` | The toolbar popup with every setting |
+| `entrypoints/content/menu.ts`, `settings.ts` | The Hunter pill in Airbnb’s filter bar and the panel with every setting |
 | `entrypoints/content/index.ts` | The script on Airbnb pages that hides, dims and reorders listings and shows the pill |
 | `entrypoints/content/hunt.ts` | Loads every results page and the listing descriptions |
 | `entrypoints/content/panel.ts` | The Hunter for Airbnb picks panel |

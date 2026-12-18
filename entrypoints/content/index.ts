@@ -1,10 +1,11 @@
 import './style.css';
-import { hasGeoLimits } from '@/utils/geo';
-import { parseRoomCounts, matchesFilters, hasActiveFilters } from '@/utils/listing';
+import { DIRECTIONS, hasGeoLimits } from '@/utils/geo';
+import { FILTER_FIELDS, parseRoomCounts, matchesFilters, hasActiveFilters } from '@/utils/listing';
 import { listingText, makeJudge, rankPicks, type HuntEntry } from '@/utils/ranking';
 import { excludedPlacesItem, filtersItem, geoItem, keywordsItem } from '@/utils/settings';
 import { Hunt, isSearchPage, searchKey } from './hunt';
 import { count, createPanel } from './panel';
+import { createMenu } from './menu';
 import { createMapPins, MAP_MARKER } from './pins';
 import { createPreview } from './preview';
 
@@ -35,6 +36,7 @@ export default defineContentScript({
       revealHidden = !revealHidden;
       apply();
     });
+    const menu = createMenu();
     const preview = createPreview((id) => mapPins.setSelected(id));
     const mapPins = createMapPins({
       onSelect: (pick, at) => preview.show(pick, at),
@@ -156,6 +158,16 @@ export default defineContentScript({
         void hunt.want(candidates);
       }
 
+      // Hunter's pill sits beside Airbnb's Filters pill; its badge counts what's switched on.
+      menu.setCount(
+        FILTER_FIELDS.filter((f) => filters[f].enabled).length +
+          Number(keywords.include.length > 0) +
+          Number(keywords.exclude.length > 0) +
+          places.length +
+          DIRECTIONS.filter((d) => geo[d].enabled).length,
+      );
+      menu.place();
+
       // With the picks panel up, the hidden-listings status lives in its header; otherwise it floats.
       const inPanel = renderPanel(cards, selector, onSearch, status);
       pill.update(inPanel ? null : status);
@@ -243,6 +255,7 @@ export default defineContentScript({
       hunt?.stop();
       setMarks(new Map());
       pill.remove();
+      menu.remove();
       panel.remove();
       mapPins.clear();
       preview.hide();

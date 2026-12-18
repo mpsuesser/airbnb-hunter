@@ -32,7 +32,7 @@ the uploaded package.
 
 ## Where the code is
 
-- `entrypoints/popup/`: the toolbar popup with every setting.
+- `entrypoints/content/menu.ts` and `settings.ts`: the Hunter pill in Airbnb's filter bar and the panel with every setting.
 - `entrypoints/content/`: the script on airbnb.com that hides, dims and
   reorders listings, the picks panel, and the pill.
 - `entrypoints/background.ts`: an empty background script.

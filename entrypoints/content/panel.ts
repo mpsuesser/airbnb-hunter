@@ -17,7 +17,7 @@ export interface PanelState {
 const INITIAL_VISIBLE = 12;
 
 /** The extension's icon (branding/logo.svg), inline so the page needs no web-accessible resource. */
-const LOGO = `<svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><g fill="#FF385C" stroke="#FF385C"><circle cx="512" cy="512" r="406" fill="none" stroke-width="64"/><g stroke="none"><rect x="486" y="20" width="52" height="233"/><rect x="486" y="771" width="52" height="233"/><rect x="20" y="486" width="233" height="52"/><rect x="771" y="486" width="233" height="52"/></g><g transform="translate(512 507) scale(0.82) translate(-512 -507)"><rect x="599" y="345" width="68" height="160" stroke="none"/><path d="M512 318 L300 524 L724 524 Z" stroke-width="24" stroke-linejoin="round"/><rect x="352" y="510" width="320" height="187" rx="12" stroke="none"/></g></g></svg>`;
+export const LOGO = `<svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><g fill="#FF385C" stroke="#FF385C"><circle cx="512" cy="512" r="406" fill="none" stroke-width="64"/><g stroke="none"><rect x="486" y="20" width="52" height="233"/><rect x="486" y="771" width="52" height="233"/><rect x="20" y="486" width="233" height="52"/><rect x="771" y="486" width="233" height="52"/></g><g transform="translate(512 507) scale(0.82) translate(-512 -507)"><rect x="599" y="345" width="68" height="160" stroke="none"/><path d="M512 318 L300 524 L724 524 Z" stroke-width="24" stroke-linejoin="round"/><rect x="352" y="510" width="320" height="187" rx="12" stroke="none"/></g></g></svg>`;
 
 /*
  * Airbnb pages are light-only. Measured pairs (WCAG 2): --muted on --bg 4.94,
